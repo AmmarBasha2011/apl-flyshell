@@ -1,0 +1,20 @@
+{
+  "name": "flyshell",
+  "package": "flyshell",
+  "version": "1.0.0",
+  "title": "مكتبة flyshell — مكتبة flyshell للغة APL للغة APL",
+  "description": "مكتبة flyshell للغة APL. كلمات عربية للغة APL تلف حزمة flyshell.",
+  "entry": "flyshell_funcs.py",
+  "license": "PSF-2.0",
+  "python": ">=3.9",
+  "requires": [
+    "flyshell"
+  ],
+  "libraries": [],
+  "keywords": [
+    "apl",
+    "arabic",
+    "flyshell"
+  ],
+  "homepage": "https://github.com/AmmarBasha2011/apl-flyshell"
+}

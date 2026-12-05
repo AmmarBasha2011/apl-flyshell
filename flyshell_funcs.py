@@ -1,0 +1,266 @@
+"""مولّد تلقائياً — مكتبة flyshell لـ APL.
+
+مكتبة flyshell للغة APL.
+
+كل الأسماء وُلّدت آلياً من معرّفات الحزمة الحقيقية flyshell، وتُرجم كل اسم إلى مسار
+Python كامل. كل عنصر يشير إلى كائن Python حقيقي في الحزمة.
+"""
+
+import re
+
+FLYSHELL_FUNCS = {
+    "فليشيل_اكاونتس_اوث_سيتوب_اك": "flyshell.accounts.auth.setup_acc",
+    "فليشيل_اكاونتس_اوث_فيريفي_باسورد": "flyshell.accounts.auth.verify_password",
+    "فليشيل_اكاونتس_اوث_قفل": "flyshell.accounts.auth.Lock",
+    "فليشيل_اكاونتس_اوث_قفل_يكسيكوت": "flyshell.accounts.auth.Lock.execute",
+    "فليشيل_اكاونتس_اوث_لوجين_فلو": "flyshell.accounts.auth.login_flow",
+    "فليشيل_اكاونتس_اوث_هاش_باسورد": "flyshell.accounts.auth.hash_password",
+    "فليشيل_بكجم_لودير_بويلد_كونتيكست": "flyshell.pkgm.loader.build_context",
+    "فليشيل_بكجم_لودير_سكان_بلوجينس": "flyshell.pkgm.loader.scan_plugins",
+    "فليشيل_بكجم_لودير_ونلود_بلوجينس": "flyshell.pkgm.loader.unload_plugins",
+    "فليشيل_بكجم_مفاتيح_احذف_بلوجين_ابي_مفتاح": "flyshell.pkgm.keys.remove_plugin_api_key",
+    "فليشيل_بكجم_مفاتيح_تشيك_بلوجين_ابي_مفاتيح": "flyshell.pkgm.keys.check_plugin_api_keys",
+    "فليشيل_بكجم_مفاتيح_جلب_بلوجين_ابي_مفاتيح": "flyshell.pkgm.keys.get_plugin_api_keys",
+    "فليشيل_بكجم_مفاتيح_جلب_بلوجين_مفاتيح_فورماتيد": "flyshell.pkgm.keys.get_plugin_keys_formatted",
+    "فليشيل_بكجم_مفاتيح_جلب_كل_مفاتيح": "flyshell.pkgm.keys.get_all_keys",
+    "فليشيل_بكجم_مفاتيح_ضبط_بلوجين_ابي_مفتاح": "flyshell.pkgm.keys.set_plugin_api_key",
+    "فليشيل_بكجم_ينسبيكتيون_تشيك_كل_بلوجين_ديبيندينسيس": "flyshell.pkgm.inspection.check_all_plugin_dependencies",
+    "فليشيل_بكجم_ينسبيكتيون_تشيك_مودول_ينستاليد": "flyshell.pkgm.inspection.check_module_installed",
+    "فليشيل_بكجم_ينسبيكتيون_فيريفي_بلوجين_ديبيندينسيس": "flyshell.pkgm.inspection.verify_plugin_dependencies",
+    "فليشيل_بويلتين_بكج_بكج": "flyshell.builtin.pkg.Pkg",
+    "فليشيل_بويلتين_بكج_بكج_ابي": "flyshell.builtin.pkg.PkgApi",
+    "فليشيل_بويلتين_بكج_بكج_ابي_يكسيكوت": "flyshell.builtin.pkg.PkgApi.execute",
+    "فليشيل_بويلتين_بكج_بكج_بلوجينس": "flyshell.builtin.pkg.PkgPlugins",
+    "فليشيل_بويلتين_بكج_بكج_بلوجينس_يكسيكوت": "flyshell.builtin.pkg.PkgPlugins.execute",
+    "فليشيل_بويلتين_بكج_بكج_جلب_سوبكوماندس": "flyshell.builtin.pkg.Pkg.get_subcommands",
+    "فليشيل_بويلتين_دب_دب": "flyshell.builtin.db.Db",
+    "فليشيل_بويلتين_دب_دب_امسح": "flyshell.builtin.db.DbClear",
+    "فليشيل_بويلتين_دب_دب_امسح_يكسيكوت": "flyshell.builtin.db.DbClear.execute",
+    "فليشيل_بويلتين_دب_دب_جلب_سوبكوماندس": "flyshell.builtin.db.Db.get_subcommands",
+    "فليشيل_بويلتين_دب_دب_ديل": "flyshell.builtin.db.DbDel",
+    "فليشيل_بويلتين_دب_دب_ديل_يكسيكوت": "flyshell.builtin.db.DbDel.execute",
+    "فليشيل_بويلتين_دب_دب_فرّغ": "flyshell.builtin.db.DbDump",
+    "فليشيل_بويلتين_دب_دب_فرّغ_يكسيكوت": "flyshell.builtin.db.DbDump.execute",
+    "فليشيل_بويلتين_سيستيم_افتح_ملف": "flyshell.builtin.system.OpenFile",
+    "فليشيل_بويلتين_سيستيم_افتح_ملف_يكسيكوت": "flyshell.builtin.system.OpenFile.execute",
+    "فليشيل_بويلتين_سيستيم_سيس_يكس": "flyshell.builtin.system.SysExe",
+    "فليشيل_بويلتين_سيستيم_سيس_يكس_يكسيكوت": "flyshell.builtin.system.SysExe.execute",
+    "فليشيل_بويلتين_سيستيم_كد": "flyshell.builtin.system.Cd",
+    "فليشيل_بويلتين_سيستيم_كد_يكسيكوت": "flyshell.builtin.system.Cd.execute",
+    "فليشيل_بويلتين_فس_فس": "flyshell.builtin.fs.Fs",
+    "فليشيل_بويلتين_فس_فس_جلب_سوبكوماندس": "flyshell.builtin.fs.Fs.get_subcommands",
+    "فليشيل_بويلتين_فس_فس_ستاتوس": "flyshell.builtin.fs.FsStatus",
+    "فليشيل_بويلتين_فس_فس_ستاتوس_يكسيكوت": "flyshell.builtin.fs.FsStatus.execute",
+    "فليشيل_بويلتين_فس_فس_سيسون": "flyshell.builtin.fs.FsSeason",
+    "فليشيل_بويلتين_فس_فس_سيسون_يكسيكوت": "flyshell.builtin.fs.FsSeason.execute",
+    "فليشيل_بويلتين_فس_فس_فيرسيون": "flyshell.builtin.fs.FsVersion",
+    "فليشيل_بويلتين_فس_فس_فيرسيون_يكسيكوت": "flyshell.builtin.fs.FsVersion.execute",
+    "فليشيل_بويلتين_فس_فس_ليسينك": "flyshell.builtin.fs.FsLicence",
+    "فليشيل_بويلتين_فس_فس_ليسينك_يكسيكوت": "flyshell.builtin.fs.FsLicence.execute",
+    "فليشيل_بويلتين_فس_فس_معلومات": "flyshell.builtin.fs.FsInfo",
+    "فليشيل_بويلتين_فس_فس_معلومات_يكسيكوت": "flyshell.builtin.fs.FsInfo.execute",
+    "فليشيل_بويلتين_ليفيسيكل_ريبوت": "flyshell.builtin.lifecycle.Reboot",
+    "فليشيل_بويلتين_ليفيسيكل_ريبوت_يكسيكوت": "flyshell.builtin.lifecycle.Reboot.execute",
+    "فليشيل_بويلتين_ليفيسيكل_كيل": "flyshell.builtin.lifecycle.Kill",
+    "فليشيل_بويلتين_ليفيسيكل_كيل_يكسيكوت": "flyshell.builtin.lifecycle.Kill.execute",
+    "فليشيل_بويلتين_ليفيسيكل_نوم": "flyshell.builtin.lifecycle.Sleep",
+    "فليشيل_بويلتين_ليفيسيكل_نوم_يكسيكوت": "flyshell.builtin.lifecycle.Sleep.execute",
+    "فليشيل_بويلتين_وتيلس_امسح": "flyshell.builtin.utils.Clear",
+    "فليشيل_بويلتين_وتيلس_امسح_يكسيكوت": "flyshell.builtin.utils.Clear.execute",
+    "فليشيل_بويلتين_وتيلس_هيستوري": "flyshell.builtin.utils.History",
+    "فليشيل_بويلتين_وتيلس_هيستوري_يكسيكوت": "flyshell.builtin.utils.History.execute",
+    "فليشيل_بويلتين_وتيلس_يتشو": "flyshell.builtin.utils.Echo",
+    "فليشيل_بويلتين_وتيلس_يتشو_يكسيكوت": "flyshell.builtin.utils.Echo.execute",
+    "فليشيل_بيانات_إعداد_احذف_إعداد": "flyshell.data.config.delete_config",
+    "فليشيل_بيانات_إعداد_جلب_إعداد": "flyshell.data.config.get_config",
+    "فليشيل_بيانات_إعداد_ضبط_إعداد": "flyshell.data.config.set_config",
+    "فليشيل_بيانات_اوث_امسح_اوث": "flyshell.data.auth.clear_auth",
+    "فليشيل_بيانات_اوث_جلب_اوث": "flyshell.data.auth.get_auth",
+    "فليشيل_بيانات_اوث_ضبط_اوث": "flyshell.data.auth.set_auth",
+    "فليشيل_بيانات_بلوجينس_احذف_بلوجين_بيانات": "flyshell.data.plugins.delete_plugin_data",
+    "فليشيل_بيانات_بلوجينس_بورج_بلوجين": "flyshell.data.plugins.purge_plugin",
+    "فليشيل_بيانات_بلوجينس_بورج_كل_بلوجين_بيانات": "flyshell.data.plugins.purge_all_plugin_data",
+    "فليشيل_بيانات_بلوجينس_جلب_بلوجين_بيانات": "flyshell.data.plugins.get_plugin_data",
+    "فليشيل_بيانات_بلوجينس_جلب_كل_بلوجين_بيانات": "flyshell.data.plugins.get_all_plugin_data",
+    "فليشيل_بيانات_بلوجينس_ريجيستير_بلوجين": "flyshell.data.plugins.register_plugin",
+    "فليشيل_بيانات_بلوجينس_ضبط_بلوجين_بيانات": "flyshell.data.plugins.set_plugin_data",
+    "فليشيل_بيانات_دب_ماناجير_امسح_ذاكرة_مؤقتة": "flyshell.data.db_manager.clear_cache",
+    "فليشيل_بيانات_دب_ماناجير_امسح_كل_كاتشيس": "flyshell.data.db_manager.clear_all_caches",
+    "فليشيل_بيانات_دب_ماناجير_جلب_بوفير": "flyshell.data.db_manager.get_buffer",
+    "فليشيل_بيانات_دب_ماناجير_جلب_ذاكرة_مؤقتة_سوماري": "flyshell.data.db_manager.get_cache_summary",
+    "فليشيل_بيانات_دب_ماناجير_جلب_ستوراج_حجم": "flyshell.data.db_manager.get_storage_size",
+    "فليشيل_بيانات_دب_ماناجير_جلب_كونيكتيون": "flyshell.data.db_manager.get_connection",
+    "فليشيل_بيانات_دب_ماناجير_فرّغ_ذاكرة_مؤقتة": "flyshell.data.db_manager.dump_cache",
+    "فليشيل_بيانات_دب_ماناجير_فرّغ_كل_كاتشيس": "flyshell.data.db_manager.dump_all_caches",
+    "فليشيل_بيانات_دب_ماناجير_ينيتياليس": "flyshell.data.db_manager.initialise",
+    "فليشيل_بيانات_ذاكرة_مؤقتة_ستوراج_بوفير": "flyshell.data.cache.StorageBuffer",
+    "فليشيل_بيانات_ذاكرة_مؤقتة_ستوراج_بوفير_ألحق_هيستوري": "flyshell.data.cache.StorageBuffer.append_history",
+    "فليشيل_بيانات_ذاكرة_مؤقتة_ستوراج_بوفير_احذف_إعداد": "flyshell.data.cache.StorageBuffer.delete_config",
+    "فليشيل_بيانات_ذاكرة_مؤقتة_ستوراج_بوفير_احذف_بلوجين_بيانات": "flyshell.data.cache.StorageBuffer.delete_plugin_data",
+    "فليشيل_بيانات_ذاكرة_مؤقتة_ستوراج_بوفير_امسح": "flyshell.data.cache.StorageBuffer.clear",
+    "فليشيل_بيانات_ذاكرة_مؤقتة_ستوراج_بوفير_امسح_اوث": "flyshell.data.cache.StorageBuffer.clear_auth",
+    "فليشيل_بيانات_ذاكرة_مؤقتة_ستوراج_بوفير_امسح_هيستوري": "flyshell.data.cache.StorageBuffer.clear_history",
+    "فليشيل_بيانات_ذاكرة_مؤقتة_ستوراج_بوفير_بورج_بلوجين": "flyshell.data.cache.StorageBuffer.purge_plugin",
+    "فليشيل_بيانات_ذاكرة_مؤقتة_ستوراج_بوفير_بورج_كل_بلوجين_بيانات": "flyshell.data.cache.StorageBuffer.purge_all_plugin_data",
+    "فليشيل_بيانات_ذاكرة_مؤقتة_ستوراج_بوفير_بيندينج_سوماري": "flyshell.data.cache.StorageBuffer.pending_summary",
+    "فليشيل_بيانات_ذاكرة_مؤقتة_ستوراج_بوفير_ريجيستير_بلوجين": "flyshell.data.cache.StorageBuffer.register_plugin",
+    "فليشيل_بيانات_ذاكرة_مؤقتة_ستوراج_بوفير_ريسولف_إعداد": "flyshell.data.cache.StorageBuffer.resolve_config",
+    "فليشيل_بيانات_ذاكرة_مؤقتة_ستوراج_بوفير_ريسولف_اوث": "flyshell.data.cache.StorageBuffer.resolve_auth",
+    "فليشيل_بيانات_ذاكرة_مؤقتة_ستوراج_بوفير_ريسولف_بلوجين_بيانات": "flyshell.data.cache.StorageBuffer.resolve_plugin_data",
+    "فليشيل_بيانات_ذاكرة_مؤقتة_ستوراج_بوفير_ريسيت_حالة": "flyshell.data.cache.StorageBuffer.reset_state",
+    "فليشيل_بيانات_ذاكرة_مؤقتة_ستوراج_بوفير_ضبط_إعداد": "flyshell.data.cache.StorageBuffer.set_config",
+    "فليشيل_بيانات_ذاكرة_مؤقتة_ستوراج_بوفير_ضبط_اوث": "flyshell.data.cache.StorageBuffer.set_auth",
+    "فليشيل_بيانات_ذاكرة_مؤقتة_ستوراج_بوفير_ضبط_بلوجين_بيانات": "flyshell.data.cache.StorageBuffer.set_plugin_data",
+    "فليشيل_بيانات_ذاكرة_مؤقتة_ستوراج_بوفير_فرّغ": "flyshell.data.cache.StorageBuffer.dump",
+    "فليشيل_بيانات_ذاكرة_مؤقتة_ستوراج_بوفير_ميرج_كل_بلوجين_بيانات": "flyshell.data.cache.StorageBuffer.merge_all_plugin_data",
+    "فليشيل_بيانات_ذاكرة_مؤقتة_ستوراج_بوفير_ميرج_هيستوري": "flyshell.data.cache.StorageBuffer.merge_history",
+    "فليشيل_بيانات_هيستوري_ألحق_هيستوري": "flyshell.data.history.append_history",
+    "فليشيل_بيانات_هيستوري_امسح_هيستوري": "flyshell.data.history.clear_history",
+    "فليشيل_بيانات_هيستوري_جلب_هيستوري": "flyshell.data.history.get_history",
+    "فليشيل_بيانات_ينف_إنشاء_ينف": "flyshell.data.env.create_env",
+    "فليشيل_بيانات_ينف_احذف_ينف_ينتري": "flyshell.data.env.delete_env_entry",
+    "فليشيل_بيانات_ينف_اقرأ_ينف_ملف": "flyshell.data.env.read_env_file",
+    "فليشيل_بيانات_ينف_جلب_ينف_مسار": "flyshell.data.env.get_env_path",
+    "فليشيل_بيانات_ينف_ضبط_ينف_ينتري": "flyshell.data.env.set_env_entry",
+    "فليشيل_تشيك_ناتيف": "flyshell.check_native",
+    "فليشيل_ديسكريبتورس_اوتبوت_اوتبوت_تدفق": "flyshell.descriptors.output.OutputStream",
+    "فليشيل_ديسكريبتورس_اوتبوت_اوتبوت_تدفق_أغلق": "flyshell.descriptors.output.OutputStream.close",
+    "فليشيل_ديسكريبتورس_اوتبوت_اوتبوت_تدفق_اكتب": "flyshell.descriptors.output.OutputStream.write",
+    "فليشيل_ديسكريبتورس_اوتبوت_اوتبوت_تدفق_بيند": "flyshell.descriptors.output.OutputStream.bind",
+    "فليشيل_ديسكريبتورس_اوتبوت_اوتبوت_تدفق_ضبط_راوتينج": "flyshell.descriptors.output.OutputStream.set_routing",
+    "فليشيل_ديسكريبتورس_اوتبوت_اوتبوت_تدفق_فلوش": "flyshell.descriptors.output.OutputStream.flush",
+    "فليشيل_ديسكريبتورس_اوتبوت_اوتبوت_تدفق_وريتيلينيس": "flyshell.descriptors.output.OutputStream.writelines",
+    "فليشيل_ديسكريبتورس_اوتبوت_اوتبوت_تدفق_يساتي": "flyshell.descriptors.output.OutputStream.isatty",
+    "فليشيل_ستارتوب_بوت_شوتدون": "flyshell.startup.boot.shutdown",
+    "فليشيل_ستارتوب_بوت_لاونتش": "flyshell.startup.boot.launch",
+    "فليشيل_ستارتوب_تشيكس_تشيك_ريجيستري": "flyshell.startup.checks.check_registry",
+    "فليشيل_ستارتوب_تشيكس_تشيك_ستوراج": "flyshell.startup.checks.check_storage",
+    "فليشيل_ستارتوب_تشيكس_تشيك_مودوليس": "flyshell.startup.checks.check_modules",
+    "فليشيل_ستارتوب_تشيكس_تشيك_ميتاداتا": "flyshell.startup.checks.check_metadata",
+    "فليشيل_ستارتوب_تشيكس_تشيك_وبتيونال_فيتوريس": "flyshell.startup.checks.check_optional_features",
+    "فليشيل_ستارتوب_تشيكس_تشيك_ينفيرونمينت": "flyshell.startup.checks.check_environment",
+    "فليشيل_ستارتوب_تشيكس_شغّل_بريفليغت": "flyshell.startup.checks.run_preflight",
+    "فليشيل_كور_بارسير_بارس_كوماندس": "flyshell.core.parser.parse_commands",
+    "فليشيل_كور_ديسباتشير_سجل": "flyshell.core.dispatcher.log",
+    "فليشيل_كور_ديسباتشير_يكسيكوت_سطر": "flyshell.core.dispatcher.execute_line",
+    "فليشيل_كور_ديسباتشير_يكسيكوت_سينجل": "flyshell.core.dispatcher.execute_single",
+    "فليشيل_كور_ريجيستري_بويلد_كوماند_ريجيستري": "flyshell.core.registry.build_command_registry",
+    "فليشيل_كور_ريجيستري_كمدس": "flyshell.core.registry.Cmds",
+    "فليشيل_كور_ريجيستري_كمدس_يكسيكوت": "flyshell.core.registry.Cmds.execute",
+    "فليشيل_كور_كونسول_بوت": "flyshell.core.console.boot",
+    "فليشيل_كور_كونسول_تشيك_ريدلين": "flyshell.core.console.check_readline",
+    "فليشيل_كور_كونسول_جلب_وارنينجس": "flyshell.core.console.get_warnings",
+    "فليشيل_كور_كونسول_حمّل_هيستوري": "flyshell.core.console.load_history",
+    "فليشيل_كونتيكست_جلب_كتكس": "flyshell.context.get_ctx",
+    "فليشيل_كونتيكست_ريسيت_كتكس": "flyshell.context.reset_ctx",
+    "فليشيل_كونتيكست_ضبط_كتكس": "flyshell.context.set_ctx",
+    "فليشيل_كونتيكست_فلي_كتكس": "flyshell.context.FlyCtx",
+    "فليشيل_كونتيكست_فلي_كتكس_بروتيكتيد_ديرس": "flyshell.context.FlyCtx.protected_dirs",
+    "فليشيل_كونتيكست_فلي_كتكس_جلب_فد": "flyshell.context.FlyCtx.get_fd",
+    "فليشيل_كونتيكست_فلي_كتكس_ريسيت": "flyshell.context.FlyCtx.reset",
+    "فليشيل_كونتيكست_فلي_كتكس_وبتيم": "flyshell.context.FlyCtx.uptime",
+    "فليشيل_مجرد_أساس_بلوجين_أساس_بلوجين": "flyshell.abstract.base_plugin.BasePlugin",
+    "فليشيل_مجرد_أساس_بلوجين_أساس_بلوجين_احذف_بيانات": "flyshell.abstract.base_plugin.BasePlugin.delete_data",
+    "فليشيل_مجرد_أساس_بلوجين_أساس_بلوجين_جلب_ابي_مفتاح": "flyshell.abstract.base_plugin.BasePlugin.get_api_key",
+    "فليشيل_مجرد_أساس_بلوجين_أساس_بلوجين_جلب_بيانات": "flyshell.abstract.base_plugin.BasePlugin.get_data",
+    "فليشيل_مجرد_أساس_بلوجين_أساس_بلوجين_حمّل_ستوراج": "flyshell.abstract.base_plugin.BasePlugin.load_storage",
+    "فليشيل_مجرد_أساس_بلوجين_أساس_بلوجين_ساف_ستوراج": "flyshell.abstract.base_plugin.BasePlugin.save_storage",
+    "فليشيل_مجرد_أساس_بلوجين_أساس_بلوجين_شو_دوكس": "flyshell.abstract.base_plugin.BasePlugin.show_docs",
+    "فليشيل_مجرد_أساس_بلوجين_أساس_بلوجين_ضبط_بيانات": "flyshell.abstract.base_plugin.BasePlugin.set_data",
+    "فليشيل_مجرد_أساس_بلوجين_أساس_بلوجين_عند_حمّل": "flyshell.abstract.base_plugin.BasePlugin.on_load",
+    "فليشيل_مجرد_أساس_بلوجين_أساس_بلوجين_عند_ونلود": "flyshell.abstract.base_plugin.BasePlugin.on_unload",
+    "فليشيل_مجرد_أساس_بلوجين_أساس_بلوجين_هيلب": "flyshell.abstract.base_plugin.BasePlugin.help",
+    "فليشيل_مجرد_أساس_بلوجين_أساس_بلوجين_يكسيكوت": "flyshell.abstract.base_plugin.BasePlugin.execute",
+    "فليشيل_مجرد_أساس_ديسكريبتور_أساس_ديسكريبتور": "flyshell.abstract.base_descriptor.BaseDescriptor",
+    "فليشيل_مجرد_أساس_ديسكريبتور_أساس_ديسكريبتور_أغلق": "flyshell.abstract.base_descriptor.BaseDescriptor.close",
+    "فليشيل_مجرد_أساس_ديسكريبتور_أساس_ديسكريبتور_يساتي": "flyshell.abstract.base_descriptor.BaseDescriptor.isatty",
+    "فليشيل_مجرد_أساس_كمد_أساس_كمد": "flyshell.abstract.base_cmd.BaseCmd",
+    "فليشيل_مجرد_أساس_كمد_أساس_كمد_ريندير_فرام": "flyshell.abstract.base_cmd.BaseCmd.render_frame",
+    "فليشيل_مجرد_أساس_كمد_أساس_كمد_فوتير": "flyshell.abstract.base_cmd.BaseCmd.footer",
+    "فليشيل_مجرد_أساس_كمد_أساس_كمد_هيدير": "flyshell.abstract.base_cmd.BaseCmd.header",
+    "فليشيل_مجرد_أساس_كمد_أساس_كمد_هيلب": "flyshell.abstract.base_cmd.BaseCmd.help",
+    "فليشيل_مجرد_أساس_كمد_أساس_كمد_يكسيكوت": "flyshell.abstract.base_cmd.BaseCmd.execute",
+    "فليشيل_مجرد_بارينت_كمد_بارينت_كمد": "flyshell.abstract.parent_cmd.ParentCmd",
+    "فليشيل_مجرد_بارينت_كمد_بارينت_كمد_جلب_سوبكوماندس": "flyshell.abstract.parent_cmd.ParentCmd.get_subcommands",
+    "فليشيل_مجرد_بارينت_كمد_بارينت_كمد_هيلب": "flyshell.abstract.parent_cmd.ParentCmd.help",
+    "فليشيل_مجرد_بارينت_كمد_بارينت_كمد_يكسيكوت": "flyshell.abstract.parent_cmd.ParentCmd.execute",
+    "فليشيل_ميسك_سيسونال_جلب_سيسون": "flyshell.misc.seasonal.get_season",
+    "فليشيل_مين_مين": "flyshell.main.main",
+    "فليشيل_ناتيف_ديسكوبس_اقرأ_تاوتش": "flyshell.native.diskops_read.Touch",
+    "فليشيل_ناتيف_ديسكوبس_اقرأ_تاوتش_يكسيكوت": "flyshell.native.diskops_read.Touch.execute",
+    "فليشيل_ناتيف_ديسكوبس_اقرأ_دير": "flyshell.native.diskops_read.Dir",
+    "فليشيل_ناتيف_ديسكوبس_اقرأ_دير_يكسيكوت": "flyshell.native.diskops_read.Dir.execute",
+    "فليشيل_ناتيف_ديسكوبس_اقرأ_كات": "flyshell.native.diskops_read.Cat",
+    "فليشيل_ناتيف_ديسكوبس_اقرأ_كات_يكسيكوت": "flyshell.native.diskops_read.Cat.execute",
+    "فليشيل_ناتيف_ديسكوبس_اقرأ_مك_دير": "flyshell.native.diskops_read.MkDir",
+    "فليشيل_ناتيف_ديسكوبس_اقرأ_مك_دير_يكسيكوت": "flyshell.native.diskops_read.MkDir.execute",
+    "فليشيل_ناتيف_ديسكوبس_اكتب_انسخ": "flyshell.native.diskops_write.Copy",
+    "فليشيل_ناتيف_ديسكوبس_اكتب_انسخ_يكسيكوت": "flyshell.native.diskops_write.Copy.execute",
+    "فليشيل_ناتيف_ديسكوبس_اكتب_رم": "flyshell.native.diskops_write.Rm",
+    "فليشيل_ناتيف_ديسكوبس_اكتب_رم_دير": "flyshell.native.diskops_write.RmDir",
+    "فليشيل_ناتيف_ديسكوبس_اكتب_رم_دير_يكسيكوت": "flyshell.native.diskops_write.RmDir.execute",
+    "فليشيل_ناتيف_ديسكوبس_اكتب_رم_يكسيكوت": "flyshell.native.diskops_write.Rm.execute",
+    "فليشيل_ناتيف_ديسكوبس_اكتب_رينام": "flyshell.native.diskops_write.Rename",
+    "فليشيل_ناتيف_ديسكوبس_اكتب_رينام_يكسيكوت": "flyshell.native.diskops_write.Rename.execute",
+    "فليشيل_ناتيف_ديسكوبس_اكتب_موف": "flyshell.native.diskops_write.Move",
+    "فليشيل_ناتيف_ديسكوبس_اكتب_موف_يكسيكوت": "flyshell.native.diskops_write.Move.execute",
+    "فليشيل_ناتيف_ديسكوبس_بريدج_ترانسلات_خطأ": "flyshell.native.diskops_bridge.translate_error",
+    "فليشيل_ناتيف_ديسكوبس_بريدج_يملك_ناتيف_سوبورت": "flyshell.native.diskops_bridge.has_native_support",
+    "فليشيل_ناتيف_ديسكوبس_جوارد_فاليدات_احذف_تارجيت": "flyshell.native.diskops_guard.validate_delete_target",
+    "فليشيل_ناتيف_ديسكوبس_جوارد_فاليدات_فليشيل_تارجيت": "flyshell.native.diskops_guard.validate_flyshell_target",
+    "فليشيل_ناتيف_ليجاسي_ديسكوبس_لجك_تاوتش": "flyshell.native.legacy.diskops.lgc_touch",
+    "فليشيل_ناتيف_ليجاسي_ديسكوبس_لجك_دير": "flyshell.native.legacy.diskops.lgc_dir",
+    "فليشيل_ناتيف_ليجاسي_ديسكوبس_لجك_رم": "flyshell.native.legacy.diskops.lgc_rm",
+    "فليشيل_ناتيف_ليجاسي_ديسكوبس_لجك_رمدير": "flyshell.native.legacy.diskops.lgc_rmdir",
+    "فليشيل_ناتيف_ليجاسي_ديسكوبس_لجك_رينام": "flyshell.native.legacy.diskops.lgc_rename",
+    "فليشيل_ناتيف_ليجاسي_ديسكوبس_لجك_كات": "flyshell.native.legacy.diskops.lgc_cat",
+    "فليشيل_ناتيف_ليجاسي_ديسكوبس_لجك_كب": "flyshell.native.legacy.diskops.lgc_cp",
+    "فليشيل_ناتيف_ليجاسي_ديسكوبس_لجك_مف": "flyshell.native.legacy.diskops.lgc_mv",
+    "فليشيل_ناتيف_ليجاسي_ديسكوبس_لجك_مكدير": "flyshell.native.legacy.diskops.lgc_mkdir",
+}
+
+FLYSHELL_CONSTS = {
+    "فليشيل_كونتيكست_TYPE_تشيكينج": "flyshell.context.TYPE_CHECKING",
+    "فليشيل_كونستانتس_BUILD": "flyshell.constants.BUILD",
+    "فليشيل_كونستانتس_CLEAR_سكرين": "flyshell.constants.CLEAR_SCREEN",
+    "فليشيل_كونستانتس_فيرسيون": "flyshell.constants.VERSION",
+    "فليشيل_كونستانتس_فيرفول": "flyshell.constants.VERFULL",
+}
+
+IMPORT_MODULES = ['flyshell', 'flyshell.abstract.base_cmd', 'flyshell.abstract.base_descriptor', 'flyshell.abstract.base_plugin', 'flyshell.abstract.parent_cmd', 'flyshell.accounts.auth', 'flyshell.builtin.db', 'flyshell.builtin.fs', 'flyshell.builtin.lifecycle', 'flyshell.builtin.pkg', 'flyshell.builtin.system', 'flyshell.builtin.utils', 'flyshell.constants', 'flyshell.context', 'flyshell.core.console', 'flyshell.core.dispatcher', 'flyshell.core.parser', 'flyshell.core.registry', 'flyshell.data.auth', 'flyshell.data.cache', 'flyshell.data.config', 'flyshell.data.db_manager', 'flyshell.data.env', 'flyshell.data.history', 'flyshell.data.plugins', 'flyshell.descriptors.confirm', 'flyshell.descriptors.output', 'flyshell.descriptors.stderr', 'flyshell.descriptors.stdin', 'flyshell.descriptors.stdout', 'flyshell.main', 'flyshell.misc.seasonal', 'flyshell.native.diskops_bridge', 'flyshell.native.diskops_guard', 'flyshell.native.diskops_read', 'flyshell.native.diskops_write', 'flyshell.native.legacy.diskops', 'flyshell.pkgm.inspection', 'flyshell.pkgm.keys', 'flyshell.pkgm.loader', 'flyshell.startup.boot', 'flyshell.startup.checks']
+IMPORT_CHECK = r"(?<![\w.])(?:flyshell)\."
+IMPORT_STATEMENT = "import " + ", ".join(IMPORT_MODULES)
+
+FLYSHELL_HELP = [
+    "# flyshell - مكتبة flyshell للغة APL",
+]
+
+_FLYSHELL_TOKEN = re.compile(
+    r"(?P<dot>\.)?"
+    r"(?P<word>(?!\d)[\w\u064B-\u065F\u0670]+)"
+    r"(?P<open>\s*\()?"
+)
+
+USER_NAMES = set()
+
+
+def _flyshell_replace(match):
+    dot = match.group("dot")
+    word = match.group("word")
+    open_paren = match.group("open")
+    if word in USER_NAMES:
+        return match.group(0)
+    if dot:
+        return match.group(0)
+    if word in FLYSHELL_CONSTS:
+        return FLYSHELL_CONSTS[word]
+    if word in FLYSHELL_FUNCS:
+        return FLYSHELL_FUNCS[word] + (open_paren or "")
+    return match.group(0)
+
+
+def FLYSHELL_SUBSTITUTE(text):
+    """يترجم كلمات المكتبة في نص واحد ويُرجع المترجم."""
+    if not text:
+        return text
+    return _FLYSHELL_TOKEN.sub(_flyshell_replace, text)
